@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katana Forge: mix and match your own katana</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.4 system-ui, sans-serif; background: #14100d; color: #eadfcb; display: flex; height: 100dvh; overflow: hidden; }
+  main { flex: 1; position: relative; min-width: 0; }
+  canvas { display: block; }
+  aside { width: 320px; overflow-y: auto; padding: 18px; background: #1d1712; border-left: 1px solid #3a2e22; }
+  h1 { font-size: 20px; letter-spacing: .14em; }
+  h2 { font-size: 11px; letter-spacing: .18em; color: #b08b72; margin: 18px 0 8px; text-transform: uppercase; }
+  p { color: #a99a85; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 5px 0; }
+  select, input, button { font: inherit; color: inherit; background: #2a221a; border: 1px solid #4a3b2b; border-radius: 6px; padding: 5px 8px; }
+  select, input[type=number] { width: 160px; }
+  input[type=color] { width: 52px; height: 30px; padding: 2px; }
+  button { cursor: pointer; }
+  button:hover { border-color: #b08b72; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .primary { background: #8a3b1c; border-color: #b05a35; width: 100%; padding: 10px; margin-top: 10px; }
+  #status { position: absolute; left: 14px; bottom: 8px; padding: 2px 8px; border-radius: 6px; background: #14100dcc; color: #d8cbb6; pointer-events: none; }
+  #views { position: absolute; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+  #views button.on { background: #8a3b1c; border-color: #d08a62; }
+  #drag { position: absolute; left: 4%; right: 4%; bottom: 40px; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 12px 22px;
+    background: #1d1712e6; border: 1px solid #4a3b2b; border-radius: 40px; font-size: 15px; }
+  #expand { flex: 1; min-width: 0; height: 40px; padding: 0; background: none; border: 0; -webkit-appearance: none; appearance: none; cursor: grab; }
+  #expand::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: #4a3b2b; }
+  #expand::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 40px; margin-top: -13px; border-radius: 50%; background: #e8bc7d; border: 4px solid #8a3b1c; }
+  #expand::-moz-range-track { height: 14px; border-radius: 7px; background: #4a3b2b; }
+  #expand::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: #e8bc7d; border: 4px solid #8a3b1c; }
+  @media (max-width: 760px) { #drag span { display: none; } #drag { bottom: 34px; padding: 4px 14px; } }
+  #labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #labels span { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 12px; padding: 1px 7px; border-radius: 4px; background: #14100dcc; border: 1px solid #4a3b2b; }
+  #labels span.now { border-color: #e8bc7d; color: #ffe2b0; }
+  @media (max-width: 760px) { body { flex-direction: column; } main { flex: none; height: 55dvh; } aside { width: 100%; flex: 1; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+  <div id="views"><button id="v_on" class="on">Assembled</button><button id="v_off">Disassembled</button><button id="play">▶ Animate breakdown</button><button id="v_3d" aria-pressed="false">3D view</button><button id="v_reset">↺ Reset view</button></div>
+  <div id="drag"><span>Assembled</span><input type="range" id="expand" min="0" max="1000" value="0" aria-label="Expand the assembly"><span>Disassembled</span></div>
+  <div id="labels"></div><div id="status">Loading…</div>
+</main>
+<aside>
+  <h1>KATANA FORGE</h1>
+  <p>Swap any part. Every seed makes its own blade, scratches and temper line. Drag to slide, scroll to zoom. Press 3D view to turn it.</p>
+  <button class="primary" id="unique">⚒ Forge a unique one</button>
+  <h2>Styles</h2><div class="row" id="presets"></div>
+  <h2>Parts</h2><div id="parts"></div>
+  <h2>Blade</h2><div id="blade"></div>
+  <h2>Colours</h2><div id="colors"></div>
+  <h2>Keep it</h2>
+  <div class="row">
+    <button id="share">Copy link</button>
+    <button id="png">Picture</button><button id="glb">3D file (.glb)</button><button id="json">Blender config</button>
+  </div>
+  <p style="margin-top:10px">For the full photoreal Blender file, download the config and run<br><code>forge.py -- -config katana.json</code></p>
+</aside>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const M = await (await fetch('manifest.json')).json();
+const $ = id => document.getElementById(id);
+const main = document.querySelector('main');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+main.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1a130e');
+
+// a photo studio to reflect: dark room, big softbox, thin strip lights
+const studio = new THREE.Scene();
+studio.background = new THREE.Color('#2a2622');
+const panel = (w, h, x, y, z, color, power) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+  m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m); };
+panel(7, 4, -3, 4, 4, '#fff0dc', 2.6);
+panel(12, .5, 0, 2.5, 5, '#ffffff', 3.2);
+panel(12, .25, 0, -1.2, 5, '#cfe0ff', 1.6);
+panel(3, 6, 6, 0, 2, '#bcd4ff', 1.2);
+panel(14, 3, 0, 1, 7, '#8d8378', .7);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(studio, 0.02).texture;
+const key = new THREE.DirectionalLight('#ffe9d0', 1.6); key.position.set(-.5, .8, 1); scene.add(key);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -.0004;
+Object.assign(key.shadow.camera, { left: -1.7, right: 1.7, top: .9, bottom: -.9, near: .1, far: 4 });
+const rim = new THREE.DirectionalLight('#bcd4ff', .8); rim.position.set(1, .8, -1); scene.add(rim);
+const camera = new THREE.PerspectiveCamera(32, 1, .01, 20);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+const sword = new THREE.Group(), sheath = new THREE.Group();
+scene.add(sword, sheath);
+
+// ---------- seeded textures: what makes each katana its own ----------
+const rand = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+function texture(c, srgb, repeat) { const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+function noise1d(r, n) { const p = Array.from({ length: n }, r); return x => { const i = Math.floor(x), f = x - i, a = p[((i % n) + n) % n], b = p[(((i + 1) % n) + n) % n]; return a + (b - a) * f * f * (3 - 2 * f); }; }
+
+function bladeTextures(seed, hamon) {
+  const r = rand(seed), W = 4096, H = 256, slow = noise1d(r, 512), fine = noise1d(r, 4096), phase = r() * 9;
+  const height = x => { const u = x / W * 0.72;          // temper line height, 0 at the edge
+    const j = slow(u * 85) - .5, d = slow(u * 23) - .5, f = fine(u * 260) - .5;
+    const s = { tide: .19 + .15 * Math.abs(Math.sin(u * 88 + phase)) + j * .06,
+      suguha: .28 + j * .02, notare: .26 + .04 * Math.sin(u * 128 + phase) + .03 * Math.sin(u * 293) + j * .1,
+      gunome: .22 + .11 * Math.abs(Math.sin(u * 230 + phase)) + j * .06,
+      choji: .19 + .14 * Math.abs(Math.sin(u * 300 + phase)) + j * .1 }[hamon];
+    return s + d * .08 + f * .025; };
+  const paint = rough => canvas(W, H, g => {
+    g.fillStyle = rough ? '#404040' : '#b4bac4'; g.fillRect(0, 0, W, H);
+    const q = rand(seed + 7);
+    for (let i = 0; i < 9000; i++) {                     // folded grain
+      const v = rough ? 40 + q() * 60 : 140 + q() * 90;
+      g.fillStyle = `rgba(${v},${v},${v + (rough ? 0 : 6)},.13)`; g.fillRect(q() * W - 80, q() * H, 20 + q() * 260, .6 + q() * 1.6); }
+    for (let x = 0; x < W; x += 1) {
+      const top = H * (1 - height(x));
+      const soft = g.createLinearGradient(0, top - 34, 0, H);
+      const k = rough ? '120,120,120' : '232,236,242';
+      soft.addColorStop(0, `rgba(${k},0)`); soft.addColorStop(30 / (H - top + 34), `rgba(${k},.75)`);
+      soft.addColorStop(56 / (H - top + 56), `rgba(${k},.45)`); soft.addColorStop(1, `rgba(${k},.5)`);
+      g.fillStyle = soft; g.fillRect(x, top - 34, 1, H - top + 34);
+    }
+    for (let i = 0; i < 1800; i++) {                     // crystals along the line
+      const x = q() * W; g.fillStyle = `rgba(245,248,252,${q() * .5})`; g.fillRect(x, H * (1 - height(x)) + (q() - .6) * 26, 1.5, 1.5); }
+    for (let i = 0; i < 90; i++) {                       // scratches, different on every seed
+      const x = q() * W, y = q() * H, l = 12 + q() * q() * 300;
+      g.strokeStyle = rough ? `rgba(220,220,220,${.2 + q() * .4})` : `rgba(240,243,250,${.05 + q() * .2})`;
+      g.lineWidth = .4 + q() * .7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (q() - .5) * 7); g.stroke(); }
+  });
+  return { map: texture(paint(false), true), roughnessMap: texture(paint(true), false) };
+}
+function urushi(seed, color) {                            // lacquer: cloudy depth with fine gold flecks
+  const r = rand(seed), c = new THREE.Color(color).getStyle();
+  return canvas(1024, 1024, g => { g.fillStyle = c; g.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 260; i++) { const x = r() * 1024, y = r() * 1024, s = 30 + r() * 110, gr = g.createRadialGradient(x, y, 0, x, y, s);
+      gr.addColorStop(0, `rgba(0,0,0,${.1 + r() * .2})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - s, y - s, s * 2, s * 2); }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${190 + r() * 50},${140 + r() * 45},70,${.25 + r() * .55})`; g.fillRect(r() * 1024, r() * 1024, 1 + r() * 2.4, 1 + r() * 2.4); } });
+}
+function mottled(seed, size, dots, radius, light = 255) {
+  const r = rand(seed);
+  return canvas(size, size, g => { g.fillStyle = '#808080'; g.fillRect(0, 0, size, size);
+    for (let i = 0; i < dots; i++) { const v = Math.floor(r() * light); g.fillStyle = `rgba(${v},${v},${v},.5)`;
+      g.beginPath(); g.arc(r() * size, r() * size, .5 + r() * radius, 0, 7); g.fill(); } });
+}
+const weave = canvas(256, 64, (g, w, h) => { g.fillStyle = '#777'; g.fillRect(0, 0, w, h); g.lineWidth = 5;
+  for (let x = -h; x < w + h; x += 16) for (const [c, o] of [['#ddd', 0], ['#222', 7]]) { g.strokeStyle = c;
+    g.beginPath(); g.moveTo(x + o, 0); g.lineTo(x + o + h / 2, h / 2); g.lineTo(x + o, h); g.stroke(); } });
+const nodules = canvas(256, 256, (g, w) => { const r = rand(3), n = 30, cell = w / n;   // ray skin: pearls packed edge to edge
+  g.fillStyle = '#7d766a'; g.fillRect(0, 0, w, w);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + (j % 2) * .5 + .5 + (r() - .5) * .18) * cell, y = (j + .5 + (r() - .5) * .18) * cell, s = cell * (.54 + r() * .09), v = 222 + r() * 33 | 0;
+    for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]) {          // wraps, so the tile has no seam
+      if (x + dx < -s || x + dx > w + s || y + dy < -s || y + dy > w + s) continue;
+      const gr = g.createRadialGradient(x + dx - s * .3, y + dy - s * .3, s * .1, x + dx, y + dy, s);
+      gr.addColorStop(0, `rgb(${v},${v},${v})`); gr.addColorStop(.7, `rgb(${v - 28},${v - 30},${v - 36})`); gr.addColorStop(1, `rgb(${v - 90},${v - 94},${v - 102})`);
+      g.fillStyle = gr; g.beginPath(); g.arc(x + dx, y + dy, s, 0, 7); g.fill(); } } });
+
+// the walnut board behind the sword in the flat view; only the board takes shadows, so the parts stay clean
+const wood = canvas(2048, 1024, (g, w, h) => { const r = rand(11);
+  for (let y = 0; y < h; y += 128) {
+    const t = r(); g.fillStyle = `rgb(${38 + t * 22},${24 + t * 13},${15 + t * 8})`; g.fillRect(0, y, w, 128);
+    for (let i = 0; i < 90; i++) { const yy = y + r() * 128, a = r() * 6, f = .002 + r() * .006;
+      g.strokeStyle = `rgba(${r() < .5 ? '10,5,2' : '120,80,48'},${.08 + r() * .22})`; g.lineWidth = .5 + r() * 2.5; g.beginPath();
+      for (let x = 0; x <= w; x += 32) g.lineTo(x, yy + Math.sin(x * f + a) * 7); g.stroke(); }
+    g.fillStyle = '#080503'; g.fillRect(0, y, w, 3); } });
+const board = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), new THREE.MeshStandardMaterial({ map: texture(wood, true), roughness: .6, envMapIntensity: .35 }));
+board.position.set(.2, -.07, -.06); board.receiveShadow = true; scene.add(board);
+
+const mats = {};
+function paintMaterials() {
+  const s = state, seed = s.seed;
+  Object.values(mats).forEach(m => { for (const k of ['map', 'roughnessMap', 'bumpMap']) m[k]?.dispose(); m.dispose(); });
+  const std = o => new THREE.MeshStandardMaterial(o), phys = o => new THREE.MeshPhysicalMaterial(o);
+  const patina = texture(mottled(seed + 1, 256, 1400, 9), false, true);
+  const silk = () => { const t = texture(weave, false, true); t.repeat.set(5, 2); return t; };
+  mats.steel = std({ color: '#d2d6de', metalness: 1, roughness: .8, envMapIntensity: 1.1, ...bladeTextures(seed, s.hamon) });
+  mats.fitting = std({ color: s.fitting_color, metalness: 1, roughness: .75, roughnessMap: patina, bumpMap: patina, bumpScale: .4 });
+  mats.iron = std({ color: new THREE.Color(s.iron_color).multiplyScalar(1.6), metalness: .85, roughness: .9, roughnessMap: patina, bumpMap: patina, bumpScale: 2 });
+  mats.ito = std({ color: s.ito_color, roughness: .62, bumpMap: silk(), bumpScale: 1, side: THREE.DoubleSide });
+  mats.sageo = std({ color: s.sageo_color, roughness: .62, bumpMap: silk(), bumpScale: 1, side: THREE.DoubleSide });
+  const skin = texture(nodules, true, true);
+  mats.same = std({ color: s.same_color, map: skin, bumpMap: texture(nodules, false, true), bumpScale: 1.5, roughness: .34 });
+  const lac = color => phys({ map: texture(urushi(seed + 3, color), true, true), roughness: .42, metalness: .15, clearcoat: 1,
+    clearcoatRoughness: .2, clearcoatRoughnessMap: texture(mottled(seed + 2, 512, 700, 14), false, true) });
+  mats.lacquer = lac(s.saya_color);
+  mats.accent = lac(s.accent_color);
+  mats.bamboo = std({ color: '#a5713a', roughness: .5 });
+}
+
+// ---------- parts ----------
+const loader = new GLTFLoader(), cache = new Map();
+const fetchPart = (name, tries = 4) => loader.loadAsync(`parts/${name}.glb`).catch(e => {     // simple servers drop parallel requests
+  if (tries < 2) { cache.delete(name); throw e; }
+  return new Promise(r => setTimeout(r, 250 + Math.random() * 500)).then(() => fetchPart(name, tries - 1)); });
+const load = name => cache.get(name) ?? cache.set(name, fetchPart(name)).get(name);
+const SHEATH = ['saya', 'kurikata', 'sageo'];
+let state = { ...M.presets.monsoon }, turn = 0;
+
+const fileFor = slot => slot === 'blade' ? `blade_${state.blade}_${state.kissaki}_${state.bohi ? 1 : 0}` : `${slot}_${state[slot]}`;
+
+async function refresh() {
+  const mine = ++turn;
+  $('status').textContent = 'Forging…';
+  history.replaceState(null, '', '#' + new URLSearchParams(state));
+  const slots = Object.keys(M.slots).filter(s => state[s] !== 'none');
+  let loaded;
+  try { loaded = await Promise.all(slots.map(s => load(fileFor(s)))); }
+  catch { $('status').textContent = 'A part did not load. Pick any option to try again.'; return; }
+  if (mine !== turn) return;                             // a newer choice arrived while loading
+  paintMaterials();
+  sword.clear(); sheath.clear();
+  slots.forEach((slot, i) => {
+    const g = loaded[i].scene.clone(true);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; if (o.isMesh) o.material = mats[o.userData.role ??= o.material.name] ?? o.material; });
+    const holder = new THREE.Group(), home = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
+    g.position.sub(home); holder.add(g);
+    holder.userData = { slot, home };
+    (SHEATH.includes(slot) ? sheath : sword).add(holder);
+  });
+  place();
+  const made = Object.values(M.slots).reduce((n, v) => n * v.length, 1) * M.choices.hamon.length * M.choices.kissaki.length * 2;
+  $('status').textContent = `Seed ${state.seed} · ${made.toLocaleString()} part combinations, before colours and seeds`;
+}
+// ---------- assembled / disassembled: one timeline, in the order a katana really comes apart ----------
+const NAMES = { blade: 'blade', habaki: 'habaki · blade collar', seppa: 'seppa · spacers', tsuba: 'tsuba · guard', fuchi: 'fuchi · collar',
+  tsuka: 'tsuka · grip core', ito: 'ito · silk wrap', menuki: 'menuki · ornaments', mekugi: 'mekugi · peg', kashira: 'kashira · pommel',
+  saya: 'saya · scabbard', kurikata: 'kurikata · cord knob', sageo: 'sageo · cord' };
+const HANDLE = ['tsuka', 'ito', 'menuki', 'kashira', 'fuchi'], CASE = ['saya', 'kurikata', 'sageo'];
+// each step: text, the part to look at, moves of [parts, x, y, what goes first]
+const STEPS = [
+  ['First the scabbard is set aside', 'saya', [[CASE, 0, -.05]]],
+  ['Push out the bamboo peg that holds the blade', 'mekugi', [[['mekugi'], .02, -.17, 'y']]],
+  ['The whole handle slides off the tang', 'tsuka', [[HANDLE, -.09, 0]]],
+  ['The blade draws out, bare to the tang', 'blade', [[['blade'], .56, .19, 'x']]],
+  ['habaki', 'habaki', [[['habaki'], .37, .01, 'x']]],
+  ['seppa', 'seppa', [[['seppa'], .26, .01, 'x']]],
+  ['tsuba', 'tsuba', [[['tsuba'], .16, .01, 'x']]],
+  ['fuchi', 'fuchi', [[['fuchi'], .05, .01, 'x']]],
+  ['kashira', 'kashira', [[['kashira'], -.22, .01, 'x']]],
+  ['ito', 'ito', [[['ito'], -.09, .17, 'y']]],
+  ['menuki', 'menuki', [[['menuki'], -.09, -.11, 'y']]],
+  ['sageo', 'sageo', [[['sageo'], .08, -.25, 'y']]],
+  ['kurikata', 'kurikata', [[['kurikata'], -.03, -.16, 'y']]],
+];
+const N = STEPS.length, FACE = ['habaki', 'seppa', 'tsuba', 'fuchi', 'kashira'];   // these turn to show their face
+const tags = Object.fromEntries(Object.keys(NAMES).map(k => { const e = document.createElement('span'); e.textContent = NAMES[k]; e.hidden = true; $('labels').append(e); return [k, e]; }));
+const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const clamp = t => Math.min(1, Math.max(0, t));
+let T = 0, run = null, focus = '', last = performance.now(), progress = {};
+
+function pose(slot) {
+  let x = 0, y = 0, p = 0;
+  STEPS.forEach(([, , moves], i) => moves.forEach(([parts, tx, ty, first]) => {
+    if (!parts.includes(slot)) return;
+    const t = clamp(T - i), a = ease(clamp(t / .65)), b = ease(clamp((t - .35) / .65)), both = ease(t);
+    x += (tx - x) * (first === 'x' ? a : first === 'y' ? b : both);
+    y += (ty - y) * (first === 'y' ? a : first === 'x' ? b : both);
+    p = parts.length === 1 ? t : parts === CASE && slot === 'saya' ? t : p;
+  }));
+  if (slot === 'tsuka') p = clamp(T - 8);                    // what is left once the rest has gone
+  return { x, y, p };
+}
+function framing(apart) {
+  const wide = apart ? 1.92 : 1.1, centre = new THREE.Vector3(apart ? .4 : .23, apart ? -.19 : -.09, 0);
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  return { centre, dist: Math.max(wide / 2 / (half * camera.aspect), (apart ? .5 : .32) / half) };
+}
+let cam = null;                                             // where the camera is gliding to
+function aim(centre, dist) { cam = { centre, dist }; }
+function frame() {
+  const f = framing(T > N / 2);
+  controls.target.copy(f.centre); camera.position.set(f.centre.x, f.centre.y, f.dist); cam = null;
+}
+function watch(k) {                                         // close enough to see the move, wide enough for its landing spot
+  const g = [...sword.children, ...sheath.children].find(g => g.userData.slot === k);
+  if (!g) return;
+  const at = g.getWorldPosition(new THREE.Vector3()), long = k === 'blade' || k === 'saya';
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  aim(new THREE.Vector3(at.x, at.y, 0), (long ? 1.25 : .72) / 2 / (half * camera.aspect));
+}
+function place() {
+  const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (run) run(dt);
+  sheath.position.y = -.14;
+  [...sword.children, ...sheath.children].forEach(g => {
+    const { slot, home } = g.userData, { x, y, p } = pose(slot);
+    progress[slot] = p;
+    g.position.set(home.x + x, home.y + y, home.z);
+    g.rotation.set(0, FACE.includes(slot) ? .85 * ease(clamp((p - .5) * 2)) : 0, 0);
+  });
+  if (cam) {
+    const k = 1 - Math.exp(-dt * 3.5);
+    controls.target.lerp(cam.centre, k);
+    camera.position.lerp(new THREE.Vector3(cam.centre.x, cam.centre.y, cam.dist), k);
+    if (!run && controls.target.distanceTo(cam.centre) < .002 && Math.abs(camera.position.z - cam.dist) < .002) cam = null;
+  }
+  $('expand').value = Math.round(T / N * 1000);
+  $('v_on').classList.toggle('on', T < N / 2); $('v_off').classList.toggle('on', T >= N / 2);
+}
+const box = new THREE.Box3(), at = new THREE.Vector3();
+function labels() {
+  const w = main.clientWidth, h = main.clientHeight, taken = [];
+  Object.values(tags).forEach(e => e.hidden = true);
+  [...sword.children, ...sheath.children].filter(g => progress[g.userData.slot] > .92).map(g => {
+    box.setFromObject(g); box.getCenter(at); at.y = box.min.y; at.project(camera);
+    return { k: g.userData.slot, x: (at.x + 1) / 2 * w, y: (1 - at.y) / 2 * h + 4, off: Math.abs(at.x) > 1 }; })
+    .filter(l => !l.off).sort((a, b) => a.x - b.x).forEach(l => {
+      const e = tags[l.k]; e.hidden = false; e.className = l.k === focus ? 'now' : '';
+      const half = e.offsetWidth / 2, x = Math.min(w - half - 4, Math.max(half + 4, l.x));
+      let y = l.y;
+      while (taken.some(r => Math.abs(r.x - x) < r.half + half + 4 && Math.abs(r.y - y) < 20)) y += 20;
+      taken.push({ x, y, half }); e.style.left = x + 'px'; e.style.top = y + 'px';
+    });
+}
+function stop() { run = null; focus = ''; $('play').textContent = '▶ Animate breakdown'; }
+const has = i => STEPS[i][2].some(([parts]) => parts.some(k => state[k] !== 'none'));
+function say(i) {
+  const [text, k] = STEPS[i]; focus = k;
+  $('status').textContent = M.help[k] && text === k ? `${NAMES[k]}: ${M.help[k][state[k]] ?? state[k]}` : text;
+}
+function glide(to) {                                        // the buttons: the same sequence, quickly
+  stop(); const f = framing(to > 0); aim(f.centre, f.dist);
+  run = dt => { T = to > T ? Math.min(to, T + dt * N / 3.5) : Math.max(to, T - dt * N / 3.5); if (T === to) run = null; };
+}
+function play() {
+  if ($('play').textContent !== '▶ Animate breakdown') { stop(); return glide(0); }
+  stop(); $('play').textContent = '■ Stop';
+  let wait = T > 0 ? 1.6 : .8, phase = 'back', step = -1;
+  aim(framing(false).centre, framing(false).dist);
+  run = dt => {
+    if (phase === 'back') { T = Math.max(0, T - dt * N / 2); if (T === 0 && (wait -= dt) <= 0) phase = 'apart'; return; }
+    if (phase === 'apart') {
+      let i = Math.min(N - 1, Math.floor(T));
+      while (i < N - 1 && !has(i)) { T = ++i; }             // skip parts this sword does not have
+      if (i !== step) { step = i; say(i); }
+      const t = T - i;
+      T = Math.min(N, T + dt / (t > .99 ? .6 : 1.3));
+      watch(STEPS[i][1]);
+      if (T === N) { phase = 'show'; wait = 4; focus = ''; const f = framing(true); aim(f.centre, f.dist); $('status').textContent = 'Every part is its own piece: swap any of them'; }
+      return;
+    }
+    if (phase === 'show') { if ((wait -= dt) <= 0) { phase = 'together'; $('status').textContent = 'And back together, in reverse'; } return; }
+    T = Math.max(0, T - dt / .4);
+    if (T < N / 2) { const f = framing(false); aim(f.centre, f.dist); }
+    if (T === 0) { stop(); $('status').textContent = `Seed ${state.seed}`; }
+  };
+}
+$('expand').oninput = e => { stop(); T = e.target.value / 1000 * N; const a = framing(false), b = framing(true), v = T / N;
+  controls.target.copy(a.centre).lerp(b.centre, v); camera.position.set(controls.target.x, controls.target.y, a.dist + (b.dist - a.dist) * v); cam = null; };
+$('v_on').onclick = () => glide(0);
+$('v_off').onclick = () => glide(N);
+$('play').onclick = play;
+controls.addEventListener('start', () => cam = null);      // a drag takes the camera back
+
+// flat, straight-on by default (drag slides, wheel zooms); the 3D button lets a drag turn the sword
+let spin = false;
+function viewMode(on) {
+  spin = on;
+  board.visible = !on;
+  controls.enableRotate = on;
+  controls.mouseButtons.LEFT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  controls.touches.ONE = on ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+  renderer.domElement.style.cursor = on ? 'grab' : 'move';
+  $('v_3d').classList.toggle('on', on); $('v_3d').setAttribute('aria-pressed', on); $('v_3d').textContent = on ? '2D view' : '3D view';
+  if (!on) return frame();
+  const d = camera.position.distanceTo(controls.target);    // tip it a little so the depth shows at once
+  camera.position.copy(controls.target).add(new THREE.Vector3(.45, .3, .84).normalize().multiplyScalar(d)); cam = null;
+}
+$('v_3d').onclick = () => viewMode(!spin);
+$('v_reset').onclick = () => {                              // flat, assembled, default zoom
+  stop(); T = 0; controls.reset(); viewMode(false);
+  $('status').textContent = `Seed ${state.seed}`;
+};
+controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+controls.zoomToCursor = true;
+viewMode(false);
+renderer.domElement.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;    // up and down still zooms
+  e.preventDefault(); e.stopImmediatePropagation(); cam = null;
+  const perPixel = 2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / main.clientHeight;
+  const move = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).multiplyScalar(e.deltaX * perPixel);
+  camera.position.add(move); controls.target.add(move);
+}, { capture: true, passive: false });
+
+// ---------- controls ----------
+function select(parent, key, label, options, titles = {}) {
+  const l = document.createElement('label'), s = document.createElement('select');
+  s.id = 'f_' + key;
+  options.forEach(o => { const e = new Option(o, o); e.title = titles[o] ?? ''; s.add(e); });
+  s.onchange = () => { state[key] = s.value; refresh(); };
+  l.append(label, s); $(parent).append(l);
+}
+Object.entries(M.slots).forEach(([slot, v]) => select('parts', slot, slot, [...v, 'none'], M.help[slot]));
+Object.entries(M.choices).forEach(([k, v]) => select('blade', k, k, v));
+$('blade').insertAdjacentHTML('beforeend', '<label>fuller groove<input type="checkbox" id="f_bohi"></label><label>seed<input type="number" id="f_seed" min="1" max="999999"></label>');
+$('f_bohi').onchange = e => { state.bohi = e.target.checked; refresh(); };
+$('f_seed').onchange = e => { state.seed = Math.min(999999, Math.max(1, Math.round(+e.target.value) || 1)); e.target.value = state.seed; refresh(); };
+Object.entries(M.colors).forEach(([k, help]) => {
+  $('colors').insertAdjacentHTML('beforeend', `<label title="${help}">${help}<input type="color" id="f_${k}"></label>`);
+  $('f_' + k).onchange = e => { state[k] = e.target.value; refresh(); };
+});
+function sync() { for (const [k, v] of Object.entries(state)) { const e = $('f_' + k); if (e) e[e.type === 'checkbox' ? 'checked' : 'value'] = v; } }
+const apply = next => { state = next; sync(); refresh(); };
+Object.entries(M.presets).forEach(([name, spec]) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => apply({ ...spec, seed: state.seed }); $('presets').append(b); });
+$('unique').onclick = () => {
+  const pick = a => a[Math.random() * a.length | 0], next = { ...state, seed: 1 + (Math.random() * 999999 | 0) };
+  for (const [slot, v] of Object.entries(M.slots)) next[slot] = pick(v);
+  for (const [k, v] of Object.entries(M.choices)) next[k] = pick(v);
+  next.bohi = Math.random() < .4;
+  const hue = Math.random(), hex = (h, s, l) => '#' + new THREE.Color().setHSL(h % 1, s, l, THREE.SRGBColorSpace).getHexString();
+  Object.assign(next, { ito_color: hex(hue, .45, .22), sageo_color: hex(hue + .05, .45, .26), saya_color: hex(hue + pick([0, .5, .08]), .55, .12),
+    accent_color: hex(hue + .5, .6, .3), fitting_color: pick(['#b08b72', '#e8bc7d', '#d9dde2', '#8d7a52']) });
+  apply(next);
+};
+function save(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+$('share').onclick = async e => { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy link', 1500); };
+$('png').onclick = () => renderer.domElement.toBlob(b => save(`katana-${state.seed}.png`, b));
+$('json').onclick = () => save('katana.json', new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+$('glb').onclick = () => { stop(); T = 0; setTimeout(() => new GLTFExporter().parse([sword, sheath], b => save(`katana-${state.seed}.glb`, new Blob([b])), err => $('status').textContent = 'Export failed: ' + err, { binary: true }), 100); };
+
+// ---------- start: a shared link restores the exact sword ----------
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
+  const d = M.defaults[k];
+  if (d === undefined) continue;
+  if (typeof d === 'number') state[k] = +v || d;
+  else if (typeof d === 'boolean') state[k] = v === 'true';
+  else if (k in M.colors) { if (/^#[0-9a-f]{6}$/i.test(v)) state[k] = v; }
+  else if ([...(M.slots[k] ?? M.choices[k] ?? []), ...(M.slots[k] ? ['none'] : [])].includes(v)) state[k] = v;
+}
+new ResizeObserver(() => { const w = main.clientWidth, h = main.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); frame(); }).observe(main);
+renderer.setAnimationLoop(() => { place(); controls.update(); labels(); renderer.render(scene, camera); });
+sync(); refresh();
+</script>
+</body>
+</html>

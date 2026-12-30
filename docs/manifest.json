@@ -1,0 +1,323 @@
+{
+ "slots": {
+  "blade": [
+   "shinogi",
+   "hira"
+  ],
+  "habaki": [
+   "plain",
+   "double"
+  ],
+  "seppa": [
+   "pair"
+  ],
+  "tsuba": [
+   "wind",
+   "maru",
+   "mokko",
+   "kaku",
+   "spoke",
+   "monsoon"
+  ],
+  "fuchi": [
+   "banded"
+  ],
+  "tsuka": [
+   "samegawa"
+  ],
+  "ito": [
+   "hineri",
+   "katate"
+  ],
+  "menuki": [
+   "feather",
+   "mon",
+   "drop"
+  ],
+  "mekugi": [
+   "bamboo"
+  ],
+  "kashira": [
+   "dome",
+   "flat"
+  ],
+  "saya": [
+   "wind",
+   "plain",
+   "rain"
+  ],
+  "kurikata": [
+   "horn"
+  ],
+  "sageo": [
+   "coil",
+   "bow"
+  ]
+ },
+ "help": {
+  "blade": {
+   "shinogi": "ridged blade, the classic katana cross-section",
+   "hira": "flat wedge blade with no ridge, common on short swords"
+  },
+  "habaki": {
+   "plain": "blade collar",
+   "double": "two-step collar"
+  },
+  "seppa": {
+   "pair": "one spacer each side of the guard"
+  },
+  "tsuba": {
+   "wind": "six wind-swept openings",
+   "maru": "plain round with two side openings",
+   "mokko": "four-lobed melon shape",
+   "kaku": "rounded square with corner openings",
+   "spoke": "wheel with eight open segments",
+   "monsoon": "signature: slanting rain over two rolling waves"
+  },
+  "fuchi": {
+   "banded": "handle collar with a metal band"
+  },
+  "tsuka": {
+   "samegawa": "wooden core covered in ray skin"
+  },
+  "ito": {
+   "hineri": "crossed wrap with diamond windows",
+   "katate": "single tight spiral, a field wrap"
+  },
+  "menuki": {
+   "feather": "two crossed feathers on each side",
+   "mon": "round crest badge",
+   "drop": "signature: three falling raindrops on each side"
+  },
+  "mekugi": {
+   "bamboo": "the peg that holds the blade in the handle"
+  },
+  "kashira": {
+   "dome": "rounded pommel cap",
+   "flat": "squared-off pommel cap"
+  },
+  "saya": {
+   "wind": "lacquered, with inlaid wind lines",
+   "plain": "lacquered, no inlay",
+   "rain": "signature: lacquer with inlaid slanting rain"
+  },
+  "kurikata": {
+   "horn": "the knob the cord ties through"
+  },
+  "sageo": {
+   "coil": "cord wound round the scabbard, no hanging ends",
+   "bow": "coil plus a tied bow with beads and tassels"
+  }
+ },
+ "choices": {
+  "kissaki": [
+   "ko",
+   "chu",
+   "o"
+  ],
+  "hamon": [
+   "tide",
+   "suguha",
+   "notare",
+   "gunome",
+   "choji"
+  ]
+ },
+ "colors": {
+  "ito_color": "handle wrap",
+  "saya_color": "scabbard lacquer",
+  "accent_color": "scabbard band",
+  "sageo_color": "scabbard cord",
+  "fitting_color": "habaki, seppa and trim metal",
+  "iron_color": "guard, fuchi and kashira metal",
+  "same_color": "ray skin under the wrap"
+ },
+ "defaults": {
+  "length": 720,
+  "handle": 265,
+  "width": 31,
+  "sori": 17,
+  "guard": 38,
+  "seed": 1,
+  "kissaki": "chu",
+  "hamon": "tide",
+  "bohi": false,
+  "ito_color": "#18223f",
+  "saya_color": "#0a2a2e",
+  "accent_color": "#5e2413",
+  "sageo_color": "#1d5456",
+  "fitting_color": "#b08b72",
+  "iron_color": "#302f32",
+  "same_color": "#e6dfcf",
+  "blade": "shinogi",
+  "habaki": "plain",
+  "seppa": "pair",
+  "tsuba": "monsoon",
+  "fuchi": "banded",
+  "tsuka": "samegawa",
+  "ito": "hineri",
+  "menuki": "drop",
+  "mekugi": "bamboo",
+  "kashira": "dome",
+  "saya": "rain",
+  "kurikata": "horn",
+  "sageo": "bow"
+ },
+ "presets": {
+  "monsoon": {
+   "length": 720,
+   "handle": 265,
+   "width": 31,
+   "sori": 17,
+   "guard": 38,
+   "seed": 1,
+   "kissaki": "chu",
+   "hamon": "tide",
+   "bohi": false,
+   "ito_color": "#18223f",
+   "saya_color": "#0a2a2e",
+   "accent_color": "#5e2413",
+   "sageo_color": "#1d5456",
+   "fitting_color": "#b08b72",
+   "iron_color": "#302f32",
+   "same_color": "#e6dfcf",
+   "blade": "shinogi",
+   "habaki": "plain",
+   "seppa": "pair",
+   "tsuba": "monsoon",
+   "fuchi": "banded",
+   "tsuka": "samegawa",
+   "ito": "hineri",
+   "menuki": "drop",
+   "mekugi": "bamboo",
+   "kashira": "dome",
+   "saya": "rain",
+   "kurikata": "horn",
+   "sageo": "bow"
+  },
+  "classic": {
+   "length": 720,
+   "handle": 265,
+   "width": 31,
+   "sori": 17,
+   "guard": 38,
+   "seed": 1,
+   "kissaki": "chu",
+   "hamon": "notare",
+   "bohi": false,
+   "ito_color": "#7d1f22",
+   "saya_color": "#161f49",
+   "accent_color": "#7a1416",
+   "sageo_color": "#7d1f22",
+   "fitting_color": "#e8bc7d",
+   "iron_color": "#302f32",
+   "same_color": "#e6dfcf",
+   "blade": "shinogi",
+   "habaki": "plain",
+   "seppa": "pair",
+   "tsuba": "wind",
+   "fuchi": "banded",
+   "tsuka": "samegawa",
+   "ito": "hineri",
+   "menuki": "feather",
+   "mekugi": "bamboo",
+   "kashira": "dome",
+   "saya": "wind",
+   "kurikata": "horn",
+   "sageo": "bow"
+  },
+  "sakura": {
+   "length": 720,
+   "handle": 265,
+   "width": 31,
+   "sori": 17,
+   "guard": 38,
+   "seed": 1,
+   "kissaki": "chu",
+   "hamon": "choji",
+   "bohi": false,
+   "ito_color": "#d0708c",
+   "saya_color": "#efe3e4",
+   "accent_color": "#b4476a",
+   "sageo_color": "#d0708c",
+   "fitting_color": "#d9dde2",
+   "iron_color": "#4a4a52",
+   "same_color": "#e6dfcf",
+   "blade": "shinogi",
+   "habaki": "plain",
+   "seppa": "pair",
+   "tsuba": "mokko",
+   "fuchi": "banded",
+   "tsuka": "samegawa",
+   "ito": "hineri",
+   "menuki": "mon",
+   "mekugi": "bamboo",
+   "kashira": "dome",
+   "saya": "rain",
+   "kurikata": "horn",
+   "sageo": "bow"
+  },
+  "kuro": {
+   "length": 720,
+   "handle": 265,
+   "width": 31,
+   "sori": 17,
+   "guard": 38,
+   "seed": 1,
+   "kissaki": "chu",
+   "hamon": "gunome",
+   "bohi": true,
+   "ito_color": "#111114",
+   "saya_color": "#08080a",
+   "accent_color": "#101012",
+   "sageo_color": "#111114",
+   "fitting_color": "#c87a55",
+   "iron_color": "#302f32",
+   "same_color": "#2c2a28",
+   "blade": "shinogi",
+   "habaki": "plain",
+   "seppa": "pair",
+   "tsuba": "kaku",
+   "fuchi": "banded",
+   "tsuka": "samegawa",
+   "ito": "hineri",
+   "menuki": "drop",
+   "mekugi": "bamboo",
+   "kashira": "flat",
+   "saya": "rain",
+   "kurikata": "horn",
+   "sageo": "bow"
+  },
+  "ronin": {
+   "length": 720,
+   "handle": 265,
+   "width": 31,
+   "sori": 17,
+   "guard": 38,
+   "seed": 1,
+   "kissaki": "chu",
+   "hamon": "suguha",
+   "bohi": false,
+   "ito_color": "#2b2622",
+   "saya_color": "#17140f",
+   "accent_color": "#2a2018",
+   "sageo_color": "#3a3028",
+   "fitting_color": "#9a7a55",
+   "iron_color": "#302f32",
+   "same_color": "#b9a88a",
+   "blade": "shinogi",
+   "habaki": "plain",
+   "seppa": "pair",
+   "tsuba": "maru",
+   "fuchi": "banded",
+   "tsuka": "samegawa",
+   "ito": "katate",
+   "menuki": "none",
+   "mekugi": "bamboo",
+   "kashira": "dome",
+   "saya": "plain",
+   "kurikata": "horn",
+   "sageo": "coil"
+  }
+ }
+}
