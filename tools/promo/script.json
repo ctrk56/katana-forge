@@ -1,0 +1,92 @@
+[
+ {
+  "id": "intro",
+  "title": "MONSOON",
+  "sub": "a katana you build part by part",
+  "say": "This is Monsoon. A katana you can build, part by part, in Blender.",
+  "ph": "ðˈɪs ɪz mɒnsˈuːn. ɐ kətˈɑːnə juː kan bˈɪld, pˈɑːt bI pˈɑːt, ɪn blˈɛndə.",
+  "ja": "これは「モンスーン」。ブレンダーで、部品ごとに組み立てる刀です。",
+  "ja_ph": "koɾe βa monsɯːɴ. bɯɾendaː de, bɯhiɴ ɡoto ni kɯmitateɾɯ katana desɯ."
+ },
+ {
+  "id": "blade",
+  "title": "BLADE",
+  "sub": "folded grain, tide temper line",
+  "say": "It starts with the blade. Layered steel grain, and a temper line that rolls like a tide.",
+  "ph": "ɪt stˈɑːts wɪð ðə blˈAd. lˈAəd stˈiːl ɡɹˈAn, and ɐ tˈɛmpə lˈIn ðat ɹˈQlz lˈIk ɐ tˈId.",
+  "ja": "まずは刀身。鍛え肌と、潮のように波打つ刃文。",
+  "ja_ph": "mazɯ βa toːɕiɴ. kitae hada to, ɕio no joːni namiɯʦɯ hamon."
+ },
+ {
+  "id": "habaki",
+  "title": "HABAKI",
+  "sub": "blade collar",
+  "say": "First, the habaki. The collar that grips the mouth of the scabbard.",
+  "ph": "fˈɜːst, ðə habˈaki. ðə kˈɒlə ðat ɡɹˈɪps ðə mˈWθ ɒv ðə skˈabəd.",
+  "ja": "はばき。鞘の口をしっかり留めます。",
+  "ja_ph": "habaki. saja no kɯʨi o ɕikːaɾi tomemasɯ."
+ },
+ {
+  "id": "tsuba",
+  "title": "TSUBA",
+  "sub": "guard and spacers",
+  "say": "Then the guard, between two spacers. Slanting rain, over two rolling waves.",
+  "ph": "ðˈɛn ðə ɡˈɑːd, bɪtwˈiːn tˈuː spˈAsəz. slˈɑːntɪŋ ɹˈAn, ˌQvə tˈuː ɹˈQlɪŋ wˈAvz.",
+  "ja": "切羽にはさまれた鍔。斜めの雨と、二つの波。",
+  "ja_ph": "seʔpa ni hasamaɾeta ʦɯba. nanameno ame to, ɸɯtaʦɯ no nami."
+ },
+ {
+  "id": "tsuka",
+  "title": "TSUKA",
+  "sub": "core, ray skin, collar, pommel",
+  "say": "The handle. A core covered in ray skin, capped with a collar and a pommel.",
+  "ph": "ðə hˈandᵊl. ɐ kˈɔː kˈʌvəd ɪn ɹˈA skˈɪn, kˈapt wɪð ɐ kˈɒlə and ɐ pˈɒmᵊl.",
+  "ja": "柄は、鮫皮を巻いた芯に、縁と頭。",
+  "ja_ph": "ʦɯka βa, samekawa o maita ɕiɴ ni, ɸɯʨi to kaɕiɾa."
+ },
+ {
+  "id": "ito",
+  "title": "TSUKA-ITO",
+  "sub": "ornaments under silk",
+  "say": "Raindrop ornaments go on first. Then the silk wrap, crossed by hand.",
+  "ph": "ɹˈAndɹɒp ˈɔːnəmənts ɡˌQ ˈɒn fˈɜːst. ðˈɛn ðə sˈɪlk ɹˈap, kɹˈɒst bI hˈand.",
+  "ja": "雨粒の目貫を置き、絹の柄糸を巻きます。",
+  "ja_ph": "amaʦɯbɯ no menɯki o oki, kinɯ no ʦɯkaito o makimasɯ."
+ },
+ {
+  "id": "mekugi",
+  "title": "MEKUGI",
+  "sub": "one bamboo peg",
+  "say": "And one small bamboo peg holds the whole sword together.",
+  "ph": "and wˈʌn smˈɔːl bambˈuː pˈɛɡ hˈQldz ðə hˈQl sˈɔːd təɡˈɛðə.",
+  "ja": "そして竹の目釘が、すべてを一つにします。",
+  "ja_ph": "soɕite take no mekɯɡi ɡa, sɯbete o çitoʦɯ ni ɕimasɯ."
+ },
+ {
+  "id": "saya",
+  "title": "SAYA",
+  "sub": "lacquer and copper rain",
+  "say": "Last, the scabbard. Deep teal lacquer, inlaid with copper rain, and tied with a silk cord.",
+  "ph": "lˈɑːst, ðə skˈabəd. dˈiːp tˈiːl lˈakə, ɪnlˈAd wɪð kˈɒpə ɹˈAn, and tˈId wɪð ɐ sˈɪlk kˈɔːd.",
+  "ja": "最後は鞘。深い青緑の漆に、銅の雨。絹の下緒を結びます。",
+  "ja_ph": "saiɡo βa saja. ɸɯkai aomidoɾi no ɯɾɯɕi ni, doː no ame. kinɯ no saɡeo o mɯsɯbimasɯ."
+ },
+ {
+  "id": "mix",
+  "title": "MIX + MATCH",
+  "sub": "swap any part, any colour",
+  "say": "Every part swaps. Change the guard, the wrap, or the colours, and make it yours.",
+  "ph": "ˈɛvɹi pˈɑːt swˈɒps. ʧˈAnʤ ðə ɡˈɑːd, ðə ɹˈap, ɔː ðə kˈʌləz, and mˈAk ɪt jɔːz.",
+  "ja": "部品はすべて交換できます。自分だけの一振りを。",
+  "ja_ph": "bɯhiɴ βa sɯbete koːkan dekimasɯ. ʥibɯn dake no çitoɸɯɾi o."
+ },
+ {
+  "id": "outro",
+  "title": "KATANA FORGE",
+  "sub": "free on GitHub",
+  "say": "Katana Forge. Free on GitHub. Forge your own.",
+  "ph": "kətˈɑːnə fˈɔːʤ. fɹˈiː ɒn ɡˈɪthʌb. fˈɔːʤ jɔːɹ ˈQn.",
+  "ja": "刀フォージ。ギットハブで無料公開中。",
+  "ja_ph": "katana ɸoːʥi. ɡitːohabɯ de mɯɾjoː koːkaiʨɯː."
+ }
+]
