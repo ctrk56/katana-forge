@@ -1,0 +1,8 @@
+__pycache__/
+output/
+video/
+docs/build/
+.claude/
+.DS_Store
+*.blend1
+*.bak-*
