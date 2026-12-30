@@ -22,6 +22,7 @@ class Context:
         self.a, self.b = 0.0125, 0.0185          # handle half-thickness, half-height
         self.h0 = -0.0155                        # where the handle starts
         self.h1 = self.h0 - self.handle          # where it ends
+        self.peg = self.h0 - self.handle * 0.2    # where the mekugi crosses handle and tang
         self.mats = materials.library(spec)
         self.col = None
 

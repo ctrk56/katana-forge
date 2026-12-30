@@ -43,6 +43,23 @@ def make(name, verts, faces, mat, col, smooth=True, attrs=None, sharp=None):
     return obj
 
 
+def bore(obj, bow, x, radius, mat, col, half=0.03):
+    """Drill a round hole sideways (along Y) through `obj` at `x` on the curve."""
+    rings = [[bow.point(x + radius * math.cos(t), y, radius * math.sin(t))
+              for t in np.linspace(0, TAU, 24, endpoint=False)] for y in (-half, half)]
+    verts, faces = loft(rings)
+    cutter = make(obj.name + "_drill", verts, faces, mat, col, smooth=False)
+    mod = obj.modifiers.new("Bore", "BOOLEAN")
+    mod.object, mod.operation, mod.solver, mod.material_mode = cutter, "DIFFERENCE", "EXACT", "TRANSFER"
+    drilled = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    old, spare = obj.data, cutter.data
+    obj.modifiers.remove(mod)
+    obj.data = drilled
+    bpy.data.objects.remove(cutter)
+    bpy.data.meshes.remove(spare)
+    bpy.data.meshes.remove(old)
+
+
 def loft(rings, cap=True, closed=False):
     """Join equal-sized rings of points into a surface."""
     n, m = len(rings[0]), len(rings)
