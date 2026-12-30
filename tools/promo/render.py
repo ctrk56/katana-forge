@@ -36,18 +36,20 @@ STAGE = {
 MOVES = {
     "blade": ("blade", 0.0, 0.5), "habaki": ("habaki", 0.1, 0.75),
     "seppa_front": ("tsuba", 0.0, 0.3), "tsuba": ("tsuba", 0.25, 0.75), "seppa_back": ("tsuba", 0.6, 0.9),
-    "tsuka": ("tsuka", 0.05, 0.5), "fuchi": ("tsuka", 0.35, 0.7), "kashira": ("tsuka", 0.55, 0.9),
+    "fuchi": ("tsuka", 0.0, 0.34), "tsuka": ("tsuka", 0.24, 0.7), "kashira": ("tsuka", 0.62, 0.92),
     "menuki": ("ito", 0.0, 0.35), "ito": ("ito", 0.35, 0.85), "mekugi": ("mekugi", 0.1, 0.7),
     "saya": ("saya", 0.0, 0.45), "kurikata": ("saya", 0.3, 0.6), "sageo": ("saya", 0.5, 0.85),
 }
 SHEATH_X = 0.12
+# these go on from the tang end and slide up into place, as on a real sword
+THREADED = {"habaki", "seppa_front", "tsuba", "seppa_back", "fuchi", "tsuka", "kashira"}
 # camera per shot: (x, z, visible height) at the start and at the end of the shot
 CAMERA = {
     "intro":  ((0.0, 0.08, 1.45), (0.0, 0.10, 1.22)),
     "blade":  ((0.0, -0.02, 0.50), (-0.02, 0.55, 0.50)),
-    "habaki": ((-0.03, 0.14, 0.62), (0.0, 0.015, 0.30)),
-    "tsuba":  ((-0.03, 0.10, 0.52), (0.0, -0.005, 0.27)),
-    "tsuka":  ((-0.04, -0.09, 0.66), (0.0, -0.15, 0.52)),
+    "habaki": ((-0.03, 0.06, 0.70), (-0.01, -0.06, 0.46)),
+    "tsuba":  ((-0.03, 0.03, 0.62), (0.0, -0.07, 0.46)),
+    "tsuka":  ((-0.04, -0.12, 0.74), (0.0, -0.15, 0.54)),
     "ito":    ((-0.02, -0.14, 0.50), (0.0, -0.15, 0.40)),
     "mekugi": ((0.0, -0.10, 0.34), (0.0, -0.06, 0.22)),
     "saya":   ((0.07, 0.17, 1.30), (0.06, 0.20, 1.22)),
@@ -67,6 +69,22 @@ def lerp(a, b, f):
 
 def part_key(slot, obj):
     return obj.name.split(".")[0] if slot == "seppa" else slot
+
+
+def threaded(start, home, f, entry_z, bow_k):
+    """Swing round below the tang end, then slide up along the blade's curve."""
+    def along(z):                                     # x of the curved axis at height z
+        return home.x + bow_k * (z * z - home.z * home.z)
+
+    if f < 0.45:
+        g = ease(f / 0.45)
+        entry = Vector((along(entry_z), home.y, entry_z))
+        corner = Vector((start.x, home.y, entry_z))
+        point = start.lerp(corner, g).lerp(corner.lerp(entry, g), g)
+        point.y -= 0.06 * math.sin(math.pi * g)       # pass in front of the waiting parts
+        return point
+    z = lerp(entry_z, home.z, ease((f - 0.45) / 0.55))
+    return Vector((along(z), home.y, z))
 
 
 def collect(built):
@@ -152,6 +170,12 @@ def main():
                 show(list(extra[slot].objects), False)
         others.append(collect({s: c for s, c in extra.items() if s not in scene.SCABBARD}))
 
+    tang_end = scene._corners(parts["blade"])[0].x
+    half = {key: (scene._corners(objs)[1].x - scene._corners(objs)[0].x) / 2 for key, objs in parts.items()}
+    entry = {key: tang_end - half[key] - 0.014 for key in THREADED}
+    entry["kashira"] = -0.0155 - spec["handle"] / 1000 - 0.05     # caps the far end of the handle
+    bow_k = 4 * spec["sori"] / 1000 / (spec["length"] / 1000) ** 2
+
     scene.studio()
     sc = bpy.context.scene
     cam = sc.camera
@@ -189,16 +213,23 @@ def main():
         for key, objs in parts.items():
             move_in, a, b = MOVES[key]
             m = by_id[move_in]
-            f = ease((now - (m["start"] + a * m["length"])) / ((b - a) * m["length"]))
+            r = min(1.0, max(0.0, (now - (m["start"] + a * m["length"])) / ((b - a) * m["length"])))
+            f = ease(r)
             home = UP @ centres[key]
             if key in scene.SCABBARD:
                 home = home + Vector((SHEATH_X, 0, 0))
             sx, sz = STAGE[key]
             drift = 0.004 * math.sin(now * 1.3 + len(key))
             start = Vector((sx, -0.03, sz + drift))
-            target = start.lerp(home, f) + Vector((0, -0.10 * math.sin(math.pi * f), 0))
+            if key in THREADED:
+                target = threaded(start, home, r, entry[key], bow_k)
+            elif key == "mekugi":                       # line up in front of its hole, then push in
+                front = home + Vector((0, -0.05, 0))
+                target = start.lerp(front, ease(r / 0.6)) if r < 0.6 else front.lerp(home, ease((r - 0.6) / 0.4))
+            else:
+                target = start.lerp(home, f) + Vector((0, -0.10 * math.sin(math.pi * f), 0))
             turn = math.pi / 2 if key in TILT else 0.0
-            face, spin = turn * (1 - ease((f - 0.55) / 0.45)), 0.0
+            face, spin = turn * (1 - ease((r - 0.15) / 0.25)), 0.0
             if sid == "intro":
                 spin += 0.25 * math.sin(now * 0.9 + sz * 9)
             if sid in ("mix", "outro"):                        # make room for the other styles
