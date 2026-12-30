@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from ..mesh import loft, make, oval, sweep
+from ..mesh import bore, loft, make, oval, sweep
 from ..registry import part
 
 KISSAKI = {"ko": 0.95, "chu": 1.35, "o": 2.6}   # tip length as a multiple of width
@@ -55,7 +55,8 @@ def _blade(ctx, flat):
         s = 1 - 0.3 * (-0.004 - x) / (-0.004 - end)
         return [(y, z + 0.06 * width) for y, z in oval(0.0031 * s, width * 0.4 * s, 24, 5)]
 
-    sweep("blade_tang", bow, np.linspace(-0.004, end, 30), tang, ctx.mats["iron"], ctx.col, sharp=40)
+    obj = sweep("blade_tang", bow, np.linspace(-0.004, end, 30), tang, ctx.mats["iron"], ctx.col, sharp=40)
+    bore(obj, bow, ctx.peg, 0.0034, ctx.mats["iron"], ctx.col)
 
 
 @part("blade", "shinogi", "ridged blade, the classic katana cross-section")

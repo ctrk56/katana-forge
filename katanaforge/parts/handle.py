@@ -4,7 +4,7 @@ import math
 import numpy as np
 from mathutils import Vector
 
-from ..mesh import TAU, loft, make, oval, sweep, tube
+from ..mesh import TAU, bore, loft, make, oval, sweep, tube
 from ..registry import part
 
 
@@ -14,11 +14,12 @@ def samegawa(ctx):
     skin = (mouth_x - 0.010, butt_x + 0.008)
 
     def core(name, x0, x1, n, scale, mat):
-        sweep(name, ctx.bow, np.linspace(x0, x1, n),
+        return sweep(name, ctx.bow, np.linspace(x0, x1, n),
               lambda x: oval(ctx.a * ctx.waist(x) * scale, ctx.b * ctx.waist(x) * scale), ctx.mats[mat], ctx.col, sharp=40)
 
     # honoki wood shows where the two collars seat; the ray skin stops short of them
-    core("tsuka", *skin, 40, 1.0, "same")
+    body = core("tsuka", *skin, 40, 1.0, "same")
+    bore(body, ctx.bow, ctx.peg, 0.0034, ctx.mats["iron"], ctx.col)      # mekugi-ana, the peg hole
     core("tsuka_mouth", mouth_x, skin[0], 4, 0.95, "bamboo")
     core("tsuka_butt", skin[1], butt_x, 4, 0.95, "bamboo")
 
@@ -138,11 +139,11 @@ def mon(ctx):
 
 @part("mekugi", "bamboo", "the peg that holds the blade in the handle")
 def mekugi(ctx):
-    x = ctx.h0 - ctx.handle * 0.2
+    x = ctx.peg
     reach = ctx.a * ctx.waist(x) + 0.0012
     rings = [[ctx.bow.point(x + r * math.cos(t), y, r * math.sin(t))
               for t in np.linspace(0, TAU, 20, endpoint=False)]
-             for y, r in ((-reach, 0.0026), (0, 0.0029), (reach, 0.0032))]
+             for y, r in ((-reach, 0.0032), (0, 0.0029), (reach, 0.0026))]
     verts, faces = loft(rings)
     make("mekugi", verts, faces, ctx.mats["bamboo"], ctx.col, sharp=40)
 
